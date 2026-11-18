@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db, type Budget, type Goal, type GoalContribution, type MochiPointsRecord, type MoneySource, type Task, type Transaction } from '../db'
+import { enableCloudSync, loadCloudSnapshot, readLocalSnapshot, replaceLocalSnapshot, saveCloudSnapshot } from '../dataSync'
 
 type DataLoadedHandler = (
   transactions: Transaction[],
@@ -27,6 +28,12 @@ export function useMochiData(
 
     const loadData = async () => {
       try {
+        const cloudSnapshot = await loadCloudSnapshot()
+        if (cloudSnapshot) {
+          await replaceLocalSnapshot(cloudSnapshot)
+        } else {
+          await saveCloudSnapshot(await readLocalSnapshot())
+        }
         const [allTransactions, allBudgets, allGoals, allGoalContributions, allTasks, allMoneySources, savedPoints] =
           await Promise.all([
             db.transactions.toArray(),
@@ -46,6 +53,8 @@ export function useMochiData(
         setTasks(allTasks)
         setMoneySources(allMoneySources)
         await onDataLoaded(allTransactions, savedPoints)
+        stopSync = enableCloudSync(onError)
+        await saveCloudSnapshot(await readLocalSnapshot())
       } catch (loadError) {
         if (active) {
           onError(loadError instanceof Error ? loadError.message : 'Không thể tải dữ liệu.')
@@ -55,8 +64,12 @@ export function useMochiData(
       }
     }
 
+    let stopSync: (() => void) | undefined
     void loadData()
-    return () => { active = false }
+    return () => {
+      active = false
+      stopSync?.()
+    }
   }, [onDataLoaded, onError, username])
 
   const refreshTransactions = async () => setTransactions(await db.transactions.toArray())

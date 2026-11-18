@@ -1,7 +1,42 @@
 const ACCOUNT_STORAGE_KEY = 'mochi-local-accounts'
 const SESSION_STORAGE_KEY = 'mochi-local-session'
+const TOKEN_STORAGE_KEY = 'mochi-auth-token'
 const PBKDF2_ITERATIONS = 210_000
 const USERNAME_PATTERN = /^[\p{L}\p{N} ._'’-]{2,30}$/u
+const API_BASE_URL = import.meta.env.VITE_API_URL ?? ''
+
+class AuthApiError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+const requestAuth = async <T,>(path: string, username: string, password: string): Promise<T> => {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    })
+  } catch {
+    throw new Error('Không thể kết nối máy chủ Mochi. Kiểm tra mạng rồi thử lại.')
+  }
+
+  const result = await response.json().catch(() => ({})) as { error?: string }
+  if (!response.ok) throw new AuthApiError(result.error ?? 'Không thể xác thực tài khoản.', response.status)
+  return result as T
+}
+
+type AuthResponse = { token: string; username: string }
+
+const saveSession = ({ token, username }: AuthResponse) => {
+  localStorage.setItem(TOKEN_STORAGE_KEY, token)
+  localStorage.setItem(SESSION_STORAGE_KEY, username)
+}
 
 export type LocalAccount = {
   username: string
@@ -92,44 +127,40 @@ export const getLocalAccounts = (): LocalAccount[] => {
 }
 
 export const getSignedInUsername = () => localStorage.getItem(SESSION_STORAGE_KEY)
+export const getAuthToken = () => localStorage.getItem(TOKEN_STORAGE_KEY)
 
 export const getSignedInAccountStorageKey = () => {
   const username = getSignedInUsername()
   if (!username) return null
   const normalizedUsername = username.trim().toLocaleLowerCase('vi-VN')
-  return getLocalAccounts().find(
-    (account) => account.username.trim().toLocaleLowerCase('vi-VN') === normalizedUsername,
-  )?.storageKey ?? null
+  try {
+    const localAccount = getLocalAccounts().find(
+      (account) => account.username.trim().toLocaleLowerCase('vi-VN') === normalizedUsername,
+    )
+    if (localAccount) return localAccount.storageKey
+  } catch {
+    return `account-${encodeURIComponent(normalizedUsername)}`
+  }
+  return `account-${encodeURIComponent(normalizedUsername)}`
 }
 
 export const createLocalAccount = async (username: string, password: string) => {
-  const accounts = getLocalAccounts()
   const trimmedUsername = username.trim()
   if (!USERNAME_PATTERN.test(trimmedUsername)) {
     throw new Error('Tên cần dài 2–30 ký tự; chỉ dùng chữ, số, dấu cách hoặc . _ \' -')
   }
+  if (password.length < 8 || password.length > 128) {
+    throw new Error('Mật khẩu cần có từ 8 đến 128 ký tự.')
+  }
   const normalizedUsername = trimmedUsername.toLocaleLowerCase('vi-VN')
-  if (accounts.some((account) => account.username.trim().toLocaleLowerCase('vi-VN') === normalizedUsername)) {
-    throw new Error('Tên tài khoản này đã được tạo trên thiết bị. Hãy đăng nhập hoặc chọn tên khác.')
-  }
-  if (!crypto.subtle) {
-    throw new Error('Trình duyệt cần HTTPS hoặc localhost để tạo hồ sơ an toàn.')
+  if (getLocalAccounts().some((account) => account.username.trim().toLocaleLowerCase('vi-VN') === normalizedUsername)) {
+    throw new Error('Tài khoản này đã có trên thiết bị. Hãy đăng nhập để giữ dữ liệu hiện có.')
   }
 
-  const salt = crypto.getRandomValues(new Uint8Array(16))
-  const account: LocalAccount = {
-    username: trimmedUsername,
-    storageKey: `account-${normalizedUsername}`,
-    salt: encodeBase64(salt),
-    passwordHash: await hashPassword(password, salt),
-  }
-
-  localStorage.setItem(ACCOUNT_STORAGE_KEY, JSON.stringify([...accounts, account]))
-  localStorage.removeItem('mochi-local-account')
-  localStorage.setItem(SESSION_STORAGE_KEY, username)
+  saveSession(await requestAuth<AuthResponse>('signup', trimmedUsername, password))
 }
 
-export const verifyLocalAccountPassword = async (username: string, password: string) => {
+const verifySavedLocalAccountPassword = async (username: string, password: string) => {
   const normalizedUsername = username.trim().toLocaleLowerCase('vi-VN')
   const account = getLocalAccounts().find(
     (savedAccount) => savedAccount.username.trim().toLocaleLowerCase('vi-VN') === normalizedUsername,
@@ -149,12 +180,38 @@ export const verifyLocalAccountPassword = async (username: string, password: str
   return account.username
 }
 
+export const verifyLocalAccountPassword = async (username: string, password: string) => {
+  await requestAuth<AuthResponse>('signin', username.trim(), password)
+}
+
 export const signInLocalAccount = async (username: string, password: string) => {
-  const verifiedUsername = await verifyLocalAccountPassword(username, password)
-  localStorage.setItem(SESSION_STORAGE_KEY, verifiedUsername)
-  return verifiedUsername
+  try {
+    const session = await requestAuth<AuthResponse>('signin', username.trim(), password)
+    saveSession(session)
+    return session.username
+  } catch (signInError) {
+    if (!(signInError instanceof AuthApiError) || signInError.status !== 401) throw signInError
+
+    try {
+      const legacyUsername = await verifySavedLocalAccountPassword(username, password)
+      const migratedSession = await requestAuth<AuthResponse>('signup', legacyUsername, password)
+      saveSession(migratedSession)
+      return migratedSession.username
+    } catch (migrationError) {
+      if (migrationError instanceof AuthApiError && migrationError.status === 409) throw signInError
+      throw migrationError
+    }
+  }
 }
 
 export const signOutLocalAccount = () => {
+  const token = getAuthToken()
+  if (token) {
+    void fetch(`${API_BASE_URL}/api/auth/signout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }).catch(() => undefined)
+  }
   localStorage.removeItem(SESSION_STORAGE_KEY)
+  localStorage.removeItem(TOKEN_STORAGE_KEY)
 }

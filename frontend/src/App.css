@@ -1,5 +1,5 @@
 :root {
-  font-family: "Segoe UI", Arial, system-ui, sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   color: #493b43;
   background: #fce7f3;
   font-synthesis: none;
@@ -509,15 +509,15 @@ button {
 }
 
 .home-view .budget-bubble.source-draggable {
-  width: 78px;
-  height: 70px;
-  flex-basis: 78px;
+  width: 94px;
+  height: 82px;
+  flex-basis: 94px;
   border-radius: 16px;
 }
 
 .home-view .source-bubble-icon {
-  width: 29px;
-  height: 29px;
+  width: 34px;
+  height: 34px;
 }
 
 .home-view .home-jar-stage {
@@ -536,7 +536,7 @@ button {
 }
 
 .home-view .mochi-jar-illustration {
-  zoom: 0.78;
+  zoom: 0.95;
   margin: 0 auto 3px;
 }
 
@@ -550,14 +550,17 @@ button {
 }
 
 .home-view .home-category-creator {
-  grid-column: 1 / -1;
-  grid-row: 3;
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
   justify-self: stretch;
   display: grid;
   width: min(100%, 360px);
+  max-height: 100%;
   min-width: 0;
   justify-items: center;
-  margin: 0 auto;
+  margin: 0;
+  overflow-y: auto;
 }
 
 .home-view .home-category-form {
@@ -855,6 +858,12 @@ button {
   border-radius: 50%;
   background: #fff;
   font-size: 23px;
+}
+
+.streak-mascot img {
+  width: 31px;
+  height: 31px;
+  object-fit: contain;
 }
 
 .home-streak > div:nth-child(2) {
@@ -1389,7 +1398,7 @@ button {
 .home-section-heading h2 {
   margin: 0;
   color: #513f49;
-  font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-size: 24px;
   font-weight: 800;
 }
@@ -1860,6 +1869,16 @@ button {
   margin: 5px 0 0;
   color: #927888;
   font-size: 10px;
+}
+
+.change-budget-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #b65d83;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .frequent-budget-categories {
@@ -2589,7 +2608,7 @@ button {
   }
 
   .mochi-jar-illustration {
-    transform: scale(0.78);
+    transform: scale(0.9);
     margin-bottom: 4px;
   }
 }
@@ -2982,7 +3001,7 @@ button {
 .home-brand h1 {
   margin: 0;
   color: #9d4d6b;
-  font-family: "Arial Rounded MT Bold", "Trebuchet MS", ui-rounded, sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-size: 52px;
   font-weight: 800;
   line-height: 1.1;
@@ -4337,7 +4356,7 @@ button:focus-visible {
   --doodle-sage: #aab79e;
   --doodle-yellow: #ecc05a;
   --doodle-lilac: #aaa1c3;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   color: var(--doodle-ink);
   background: var(--doodle-paper);
 }
@@ -4854,7 +4873,7 @@ body,
   border: 1.5px solid transparent;
   border-radius: 7px 10px 8px 9px;
   color: #4b4057;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
 .sidebar-nav-item:hover,
@@ -4869,7 +4888,7 @@ body,
 .dashboard-eyebrow,
 .featured-jar-type,
 .dresser-level {
-  font-family: "Courier New", monospace;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   letter-spacing: 0.04em;
 }
 
@@ -4950,7 +4969,7 @@ body,
 
 .home-section-heading h2 {
   color: var(--sticker-ink);
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-size: 22px;
 }
 
@@ -4961,7 +4980,7 @@ body,
   background: #f8d3df;
   box-shadow: 2px 2px 0 var(--sticker-ink);
   color: var(--sticker-ink);
-  font-family: "Courier New", monospace;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-weight: 700;
 }
 
@@ -5085,7 +5104,7 @@ body,
 
 .featured-jar-type {
   color: #665676;
-  font-family: "Courier New", monospace;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-weight: 800;
 }
 
@@ -5095,7 +5114,7 @@ body,
 }
 
 .featured-jar h3 {
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
 .budget-expense-chat {
@@ -5128,7 +5147,7 @@ body,
 .transaction-copy h3,
 .summary-card strong {
   color: var(--sticker-ink);
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
 .section-heading p,
@@ -5146,7 +5165,7 @@ body,
   border-radius: 8px 6px 10px 7px;
   box-shadow: 3px 3px 0 var(--sticker-ink);
   color: var(--sticker-ink);
-  font-family: "Courier New", monospace;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   font-weight: 800;
 }
 
@@ -5238,7 +5257,7 @@ body,
   background: var(--sticker-pink);
   box-shadow: 3px 3px 0 var(--sticker-ink);
   color: var(--sticker-ink);
-  font-family: "Courier New", monospace;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
 }
 
 .auth-submit:hover:not(:disabled) {
@@ -5493,7 +5512,7 @@ body,
   box-shadow: 4px 4px 0 var(--sticker-ink);
   color: var(--sticker-ink);
   cursor: pointer;
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Tahoma, Arial, sans-serif;
   text-align: left;
   pointer-events: auto;
   animation: home-transaction-bubble-rise 10s ease-out both;
@@ -5784,10 +5803,15 @@ body,
   }
 
   .home-view .budget-bubble.source-draggable {
-    width: 66px;
-    height: 60px;
-    flex-basis: 66px;
+    width: 76px;
+    height: 68px;
+    flex-basis: 76px;
     padding: 4px;
+  }
+
+  .home-view .source-bubble-icon {
+    width: 30px;
+    height: 30px;
   }
 
   .home-view .home-category-form {
@@ -5837,25 +5861,29 @@ body,
 }
 
 .home-view .featured-jar-type {
+  font-size: 10px;
   line-height: 1.4;
 }
 
 .home-view .featured-jar h3 {
+  font-size: 18px;
   line-height: 1.3;
 }
 
 .home-view .featured-jar-note {
   max-width: 260px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
 .home-view .featured-jar-balance {
-  font-size: clamp(15px, 2.2vh, 20px);
+  font-size: clamp(17px, 2.5vh, 23px);
   line-height: 1.35;
 }
 
 .home-view .featured-jar-spending {
   max-width: 280px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -5877,7 +5905,7 @@ body,
 .home-budget-category,
 .home-budget-category-add {
   display: inline-flex;
-  min-height: 29px;
+  min-height: 32px;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -5888,21 +5916,15 @@ body,
   box-shadow: 2px 2px 0 var(--sticker-ink);
   color: var(--sticker-ink);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   white-space: nowrap;
 }
 
 .home-budget-category {
-  max-width: 120px;
+  max-width: 140px;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.home-budget-category.active,
-.home-budget-category:hover,
-.home-budget-category-add:hover {
-  background: var(--sticker-pink);
 }
 
 .home-budget-category-add {
@@ -5913,6 +5935,12 @@ body,
   line-height: 1;
 }
 
+.home-budget-category.active,
+.home-budget-category:hover,
+.home-budget-category-add:hover {
+  background: var(--sticker-pink);
+}
+
 .home-budget-category:focus-visible,
 .home-budget-category-add:focus-visible,
 .empty-jar-add-icon:focus-visible {
@@ -5921,7 +5949,8 @@ body,
 }
 
 .home-view .home-category-creator {
-  grid-row: 3;
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .home-view .home-category-form {
@@ -5931,5 +5960,21 @@ body,
 @media (max-width: 760px) {
   .home-budget-categories {
     justify-content: flex-start;
+  }
+
+  .home-view .home-jar-stage.category-creator-open {
+    align-content: start;
+    overflow-y: auto;
+  }
+
+  .home-view .home-category-creator {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    align-self: start;
+    justify-self: center;
+    width: min(100%, 360px);
+    max-height: none;
+    margin: 0 auto;
+    overflow: visible;
   }
 }

@@ -39,8 +39,8 @@ function LocalAuthScreen({
         <h1>{authMode === 'signup' ? 'Bắt đầu từ tên của bạn' : 'Chào mừng bạn trở lại'}</h1>
         <p className="auth-description">
           {authMode === 'signup'
-            ? 'Tạo hồ sơ để Mochi biết nên gọi bạn là gì.'
-            : 'Nhập tên tài khoản và mật khẩu đã lưu trên thiết bị này.'}
+            ? 'Tạo tài khoản để lưu dữ liệu và tiếp tục sử dụng trên thiết bị khác.'
+            : 'Đăng nhập để mở lại dữ liệu Mochi của bạn.'}
         </p>
 
         <div className="auth-tabs" role="tablist" aria-label="Chọn đăng ký hoặc đăng nhập">
@@ -107,7 +107,7 @@ function LocalAuthScreen({
             {authBusy ? 'Đang xử lý...' : authMode === 'signup' ? 'Tạo hồ sơ & vào Mochi' : 'Đăng nhập'}
           </button>
         </form>
-        <p className="auth-local-note">Có thể tạo nhiều tài khoản trên thiết bị này. Hồ sơ chỉ lưu trong trình duyệt này.</p>
+        <p className="auth-local-note">Tài khoản và dữ liệu được đồng bộ qua máy chủ Mochi.</p>
       </section>
     </main>
   )

@@ -237,7 +237,8 @@
 }
 
 .assistant-header-avatar .assistant-mascot-character {
-  transform: scale(0.64);
+  transform: scale(0.6);
+  animation: none;
 }
 
 .assistant-header-avatar .assistant-slime {
@@ -454,7 +455,7 @@
 
 /* Sticker-sheet chat chrome */
 .assistant-widget {
-  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-family: inherit;
 }
 
 .assistant-panel {
@@ -511,7 +512,7 @@
   background: #f3abc4;
   box-shadow: 2px 2px 0 #211b2a;
   color: #211b2a;
-  font-family: "Courier New", monospace;
+  font-family: inherit;
   font-weight: 800;
 }
 

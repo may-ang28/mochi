@@ -22,6 +22,7 @@ import { mascotExpressions, type MascotExpression } from './mascot'
 import {
   createLocalAccount,
   getLocalAccounts,
+  getAuthToken,
   getSignedInAccountStorageKey,
   getSignedInUsername,
   signInLocalAccount,
@@ -136,6 +137,7 @@ const defaultCategoryOptions = [
 const CATEGORY_OPTIONS_KEY = 'mochi-category-options'
 const FREQUENT_CATEGORY_OPTIONS_KEY = 'mochi-frequent-category-options'
 const initialFrequentCategories = ['Ăn uống', 'Di chuyển', 'Hóa đơn', 'Mua sắm', 'Sức khỏe']
+const checkInMarkColors = ['#d66b8f', '#df9b4b', '#4f9d83', '#5a8ec4', '#956bb5', '#c85c57']
 
 const readOptionList = (key: string, defaults: string[], existing: string[] = []) => {
   try {
@@ -158,6 +160,15 @@ const getLocalDateKey = (date = new Date()) => {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+const getInitialCheckInMarkColor = () => {
+  try {
+    const savedColor = localStorage.getItem(getAccountPreferenceKey(`mochi-check-in-color:${getLocalDateKey()}`))
+    return checkInMarkColors.includes(savedColor ?? '') ? savedColor ?? '' : ''
+  } catch {
+    return ''
+  }
 }
 
 const getLocalDateDaysAgo = (days: number) => {
@@ -215,15 +226,12 @@ function App() {
     error: string
   }>(() => {
     try {
-      const accounts = getLocalAccounts()
       const signedInUsername = getSignedInUsername()
-      const signedInAccount = accounts.find(
-        (account) => account.username.trim().toLocaleLowerCase('vi-VN') === signedInUsername?.trim().toLocaleLowerCase('vi-VN'),
-      )
-      if (signedInAccount) {
-        return { username: signedInAccount.username, mode: 'signin', error: '' }
+      if (signedInUsername && getAuthToken()) {
+        return { username: signedInUsername, mode: 'signin', error: '' }
       }
       signOutLocalAccount()
+      const accounts = getLocalAccounts()
       return {
         username: null,
         mode: accounts.length > 0 ? 'signin' : 'signup',
@@ -313,6 +321,7 @@ function App() {
   const [editingSourceId, setEditingSourceId] = useState<number | null>(null)
   const [returnHomeAfterSourceEdit, setReturnHomeAfterSourceEdit] = useState(false)
   const [checkInDates, setCheckInDates] = useState<string[]>([])
+  const [checkInMarkColor, setCheckInMarkColor] = useState(getInitialCheckInMarkColor)
   const [localToday, setLocalToday] = useState(getLocalDateKey)
 
   const [budgetCategory, setBudgetCategory] = useState('')
@@ -752,10 +761,12 @@ function App() {
     void runAction(async () => {
       let savedDates: string[] = []
       let updatedPoints: MochiPointsRecord | undefined
+      let markColor: string | null = null
       await db.transaction('rw', db.points, async () => {
         const pointsRecord = await db.points.get(1)
         savedDates = pointsRecord?.checkInDates ?? []
         if (savedDates.includes(localToday)) return
+        markColor = checkInMarkColors[Math.floor(Math.random() * checkInMarkColors.length)]
         savedDates = [...savedDates, localToday].slice(-400)
         updatedPoints = adjustMochiPoints(pointsRecord, 1, 'Điểm danh hằng ngày +1 sao')
         await db.points.put({
@@ -766,6 +777,12 @@ function App() {
         })
       })
       setCheckInDates(savedDates)
+      if (markColor) {
+        setCheckInMarkColor(markColor)
+        try {
+          localStorage.setItem(getAccountPreferenceKey(`mochi-check-in-color:${localToday}`), markColor)
+        } catch {}
+      }
       if (updatedPoints) {
         setMochiPoints(updatedPoints.total)
         setPointHistory(updatedPoints.pointHistory ?? [])
@@ -1775,6 +1792,15 @@ function App() {
     setOpenJarKey(null)
     setMochiDropId(0)
   }
+  const changeHomeBudget = () => {
+    if (!activeBudgetDetail || activeBudgetDetail.id === undefined) return
+    setEditingBudgetId(activeBudgetDetail.id)
+    setBudgetCategory(activeBudgetDetail.category)
+    setBudgetLimit(activeBudgetDetail.limit > 0 ? String(activeBudgetDetail.limit) : '')
+    setBudgetMonth(activeBudgetDetail.month)
+    setPage('budgets')
+    window.setTimeout(() => scrollToForm('[data-tour-target="budgets-form"]'), 0)
+  }
   const expenseCategoryTotals = [...transactions
     .filter((transaction) => transaction.type === 'expense')
     .reduce((totals, transaction) => totals.set(
@@ -1892,13 +1918,13 @@ function App() {
           {page === 'home' ? (
             <div className="home-dashboard">
               <section className="home-streak" aria-label="Chuỗi ngày hoàn thành nhiệm vụ">
-                <span className="streak-mascot" aria-hidden="true">🍡</span>
+                <span className="streak-mascot" aria-hidden="true"><img src="/favicon.svg" alt="" /></span>
                 <div>
                   <strong>{taskStreak} ngày liên tiếp</strong>
                   <span>Hãy hoàn thành một nhiệm vụ nhỏ hôm nay</span>
                 </div>
                 <div className="streak-dots" aria-hidden="true">
-                  {Array.from({ length: 7 }, (_, index) => <span className={index >= 7 - Math.min(taskStreak, 7) ? 'complete' : ''} key={index} />)}
+                  {Array.from({ length: 7 }, (_, index) => <span className={index >= 7 - Math.min(taskStreak, 7) ? 'complete' : ''} key={index} style={index === 0 && checkedInToday && checkInMarkColor ? { backgroundColor: checkInMarkColor, borderColor: checkInMarkColor } : undefined} />)}
                 </div>
                 <button className="check-in-button" type="button" onClick={checkInToday} disabled={checkedInToday}>
                   {checkedInToday ? 'Đã điểm danh' : 'Điểm danh'}
@@ -2015,7 +2041,7 @@ function App() {
                   )}
                 </div>
 
-                <div className="home-jar-stage">
+                <div className={`home-jar-stage${isHomeCategoryFormOpen ? ' category-creator-open' : ''}`}>
                   <div
                     className={`featured-jar budget-featured-jar${isActiveJarOpen || canReceiveDraggedSource ? ' open' : ''}${canReceiveDraggedSource ? ' drop-ready' : ''}`}
                     data-tour-target="home-mochi-jar"
@@ -2050,7 +2076,7 @@ function App() {
                       <div className="mochi-jar-illustration">
                         <span className={`jar-lid${isActiveJarOpen ? ' open' : ''}`} aria-hidden="true" />
                         <span className="jar-glass">
-                          {!activeBudgetDetail && (
+                          {!homeBudgets.length && !isHomeCategoryFormOpen && (
                             <button
                               className="empty-jar-add-icon"
                               type="button"
@@ -2083,7 +2109,7 @@ function App() {
                       </p>
                     )}
                     {activeBudgetDetail && activeBudgetDetail.limit <= 0 && (
-                      <p className="featured-jar-spending">Chưa đặt ngân sách</p>
+                      <button className="featured-jar-spending change-budget-link" type="button" onClick={changeHomeBudget}>Thay đổi ngân sách</button>
                     )}
                   </div>
 
@@ -2099,12 +2125,14 @@ function App() {
                         {budget.category}
                       </button>
                     ))}
-                    <button
-                      className="home-budget-category-add"
-                      type="button"
-                      aria-label="Thêm danh mục"
-                      onClick={() => setIsHomeCategoryFormOpen(true)}
-                    >+</button>
+                    {(homeBudgets.length > 0 || isHomeCategoryFormOpen) && (
+                      <button
+                        className="home-budget-category-add"
+                        type="button"
+                        aria-label="Thêm danh mục"
+                        onClick={() => setIsHomeCategoryFormOpen(true)}
+                      >+</button>
+                    )}
                   </div>
 
                   {isHomeCategoryFormOpen && (
@@ -2699,11 +2727,6 @@ function App() {
                     <SummaryCard label="Nợ MO" value={formatMoney(totalDebt)} tone="debt" />
                     <SummaryCard label="MO cho mượn" value={formatMoney(totalLent)} tone="lent" />
                   </section>
-                  <section className="transactions-recent-summary" aria-label="Tổng kết giao dịch ba ngày gần nhất">
-                    <SummaryCard label="Thu · 3 ngày" value={formatMoney(threeDayIncome)} tone="income" />
-                    <SummaryCard label="Chi · 3 ngày" value={formatMoney(threeDayExpense)} tone="expense" />
-                    <SummaryCard label="Chênh lệch · 3 ngày" value={formatMoney(threeDayIncome - threeDayExpense)} tone="balance" />
-                  </section>
                   <section className="content-card" data-tour-target="transactions-form">
                     <SectionHeading title={editingTransactionId === null ? 'Thêm giao dịch' : 'Chỉnh sửa giao dịch'} detail="Ghi lại thu, chi, vay, trả nợ, cho mượn hoặc thanh toán thẻ." />
                     {moneySources.length === 0 && (
@@ -2820,6 +2843,11 @@ function App() {
                         {editingTransactionId !== null && <button className="quiet-button" type="button" onClick={() => { setEditingTransactionId(null); setAmount(''); setCategory(''); setNote(''); setDate(today()); setTransactionSourceId(''); setRelatedSourceId(''); setCounterparty('') }}>Hủy</button>}
                       </div>
                     </form>
+                  </section>
+                  <section className="transactions-recent-summary" aria-label="Tổng kết giao dịch ba ngày gần nhất">
+                    <SummaryCard label="Thu · 3 ngày" value={formatMoney(threeDayIncome)} tone="income" />
+                    <SummaryCard label="Chi · 3 ngày" value={formatMoney(threeDayExpense)} tone="expense" />
+                    <SummaryCard label="Chênh lệch · 3 ngày" value={formatMoney(threeDayIncome - threeDayExpense)} tone="balance" />
                   </section>
                   <section className="dashboard-list-section">
                     <details className="history-disclosure transaction-history" open data-tour-target="transactions-history">
