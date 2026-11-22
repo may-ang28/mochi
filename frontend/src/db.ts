@@ -3,6 +3,7 @@ import { getSignedInAccountStorageKey } from './auth'
 
 export interface Transaction {
   id?: number
+  syncId?: string
   type: TransactionType
   amount: number
   category: string
@@ -13,6 +14,7 @@ export interface Transaction {
   counterparty?: string
   isOpeningBalance?: boolean
 }
+
 
 export type TransactionType =
   | 'income'
@@ -28,6 +30,7 @@ export type MoneySourceFinancialKind = 'income' | 'expense' | 'debt' | 'lent'
 
 export interface MoneySource {
   id?: number
+  syncId?: string
   name: string
   type: string
   financialKind?: MoneySourceFinancialKind
@@ -40,6 +43,7 @@ export interface MoneySource {
 
 export interface Budget {
   id?: number
+  syncId?: string
   category: string
   note?: string
   subcategories?: string[]
@@ -49,6 +53,7 @@ export interface Budget {
 
 export interface Goal {
   id?: number
+  syncId?: string
   name: string
   targetAmount: number
   savedAmount: number
@@ -58,6 +63,7 @@ export interface Goal {
 
 export interface GoalContribution {
   id?: number
+  syncId?: string
   goalId: number
   amount: number
   date: string
@@ -67,6 +73,7 @@ export interface GoalContribution {
 
 export interface Task {
   id?: number
+  syncId?: string
   title: string
   completed: boolean
   reward: number
@@ -84,6 +91,7 @@ export interface MochiPointHistoryEntry {
 
 export interface MochiPointsRecord {
   id?: number
+  syncId?: string
   total: number
   unlockedAccessories?: string[]
   checkInDates?: string[]
@@ -169,6 +177,45 @@ export class MochiDB extends Dexie {
       if (migratedContributions.length > 0) {
         await contributions.bulkAdd(migratedContributions)
       }
+    })
+
+    this.version(6).stores({
+      transactions: '++id, &syncId, type, category, date, sourceId',
+      budgets: '++id, &syncId, category, month',
+      goals: '++id, &syncId, name, deadline',
+      goalContributions: '++id, &syncId, goalId, date, sourceId, transactionId',
+      tasks: '++id, &syncId, completed, date',
+      moneySources: '++id, &syncId, name',
+      points: '++id, &syncId',
+    }).upgrade(async (transaction) => {
+      const tableNames = [
+        'transactions',
+        'budgets',
+        'goals',
+        'goalContributions',
+        'tasks',
+        'moneySources',
+        'points',
+      ]
+
+      await Promise.all(
+        tableNames.map((tableName) =>
+          transaction.table(tableName).toCollection().modify((record) => {
+            if (!record.syncId) {
+              record.syncId = crypto.randomUUID()
+            }
+          }),
+        ),
+      )
+    })
+        this.tables.forEach((table) => {
+      table.hook('creating', (_primKey, obj) => {
+        const record = obj as { syncId?: string }
+
+        if (!record.syncId) {
+          record.syncId = crypto.randomUUID()
+        }
+      })
     })
   }
 }

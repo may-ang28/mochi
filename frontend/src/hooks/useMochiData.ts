@@ -26,43 +26,75 @@ export function useMochiData(
     let active = true
     setIsDataLoading(true)
 
-    const loadData = async () => {
-      try {
-        const cloudSnapshot = await loadCloudSnapshot()
-        if (cloudSnapshot) {
-          await replaceLocalSnapshot(cloudSnapshot)
-        } else {
-          await saveCloudSnapshot(await readLocalSnapshot())
-        }
-        const [allTransactions, allBudgets, allGoals, allGoalContributions, allTasks, allMoneySources, savedPoints] =
-          await Promise.all([
-            db.transactions.toArray(),
-            db.budgets.toArray(),
-            db.goals.toArray(),
-            db.goalContributions.toArray(),
-            db.tasks.toArray(),
-            db.moneySources.toArray(),
-            db.points.get(1),
-          ])
+    
+const loadData = async () => {
+  try {
+    let cloudSyncAvailable = false
 
-        if (!active) return
-        setTransactions(allTransactions)
-        setBudgets(allBudgets)
-        setGoals(allGoals)
-        setGoalContributions(allGoalContributions)
-        setTasks(allTasks)
-        setMoneySources(allMoneySources)
-        await onDataLoaded(allTransactions, savedPoints)
-        stopSync = enableCloudSync(onError)
+    try {
+      const cloudSnapshot = await loadCloudSnapshot()
+
+      if (cloudSnapshot) {
+        await replaceLocalSnapshot(cloudSnapshot)
+      } else {
         await saveCloudSnapshot(await readLocalSnapshot())
-      } catch (loadError) {
-        if (active) {
-          onError(loadError instanceof Error ? loadError.message : 'Không thể tải dữ liệu.')
-        }
-      } finally {
-        if (active) setIsDataLoading(false)
       }
+
+      cloudSyncAvailable = true
+    } catch (syncError) {
+      onError(
+        syncError instanceof Error
+          ? syncError.message
+          : 'Không thể tải dữ liệu từ máy chủ Mochi.',
+      )
     }
+
+    const [
+      allTransactions,
+      allBudgets,
+      allGoals,
+      allGoalContributions,
+      allTasks,
+      allMoneySources,
+      savedPoints,
+    ] = await Promise.all([
+      db.transactions.toArray(),
+      db.budgets.toArray(),
+      db.goals.toArray(),
+      db.goalContributions.toArray(),
+      db.tasks.toArray(),
+      db.moneySources.toArray(),
+      db.points.get(1),
+    ])
+
+    if (!active) return
+
+    setTransactions(allTransactions)
+    setBudgets(allBudgets)
+    setGoals(allGoals)
+    setGoalContributions(allGoalContributions)
+    setTasks(allTasks)
+    setMoneySources(allMoneySources)
+
+    await onDataLoaded(allTransactions, savedPoints)
+
+    if (cloudSyncAvailable) {
+      stopSync = enableCloudSync(onError)
+      await saveCloudSnapshot(await readLocalSnapshot())
+    }
+  } catch (loadError) {
+    if (active) {
+      onError(
+        loadError instanceof Error
+          ? loadError.message
+          : 'Không thể tải dữ liệu.',
+      )
+    }
+  } finally {
+    if (active) setIsDataLoading(false)
+  }
+}
+
 
     let stopSync: (() => void) | undefined
     void loadData()

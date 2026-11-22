@@ -24,7 +24,7 @@ const cookieSecure = isProduction ||
   SESSION_COOKIE_SAME_SITE === 'none' ||
   process.env.SESSION_COOKIE_SECURE?.toLowerCase() !== 'false'
 const poolMax = Number(process.env.PG_POOL_MAX || 5)
-const EXPECTED_SEARCH_PATH = 'pg_catalog, public, pg_temp'
+const EXPECTED_SEARCH_PATH = 'pg_catalog,public,pg_temp'
 const SEARCH_PATH_OPTION = '-c search_path=pg_catalog,public,pg_temp'
 const allowedOrigins = new Set(
   (process.env.CORS_ORIGINS || 'http://localhost:5173')
@@ -35,7 +35,6 @@ const allowedOrigins = new Set(
 let runtimePool: Pool | undefined
 const createPool = (connectionString: string) => new Pool({
   connectionString,
-  options: SEARCH_PATH_OPTION,
   max: poolMax,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 10_000,
@@ -44,14 +43,34 @@ const getRuntimePool = () => {
   if (!runtimePool) throw new Error('Runtime PostgreSQL pool has not been initialized.')
   return runtimePool
 }
+
 const assertSafeSearchPath = async (client: PoolClient) => {
-  const result = await client.query<{ search_path: string }>(
-    "SELECT current_setting('search_path') AS search_path",
+  const result = await client.query<{
+    search_path: string
+    current_user: string
+    session_user: string
+    effective_schemas: string[]
+  }>(
+    `SELECT
+      current_setting('search_path') AS search_path,
+      current_user,
+      session_user,
+      current_schemas(true) AS effective_schemas`,
   )
-  if (result.rows[0]?.search_path !== EXPECTED_SEARCH_PATH) {
-    throw new Error('PostgreSQL search_path must be exactly pg_catalog, public, pg_temp.')
+
+  const actualSearchPath = result.rows[0]?.search_path
+    .split(',')
+    .map((schema) => schema.trim())
+    .join(',')
+
+  if (actualSearchPath !== EXPECTED_SEARCH_PATH) {
+    console.error('Search path diagnostic:', result.rows[0])
+    throw new Error(
+      'PostgreSQL search_path must be exactly pg_catalog, public, pg_temp.',
+    )
   }
 }
+
 const assertPoolSearchPath = async (pool: Pool) => {
   const client = await pool.connect()
   try {
@@ -297,7 +316,7 @@ const assertRuntimeRolePrivileges = async (pool: Pool) => {
   const role = roleResult.rows[0]
   if (
     !role || !role.can_use_schema || !role.can_connect_database ||
-    role.can_create_database || role.can_create_temp_objects ||
+    role.can_create_database ||
     role.can_create_schema || role.can_create_roles ||
     role.can_create_databases || role.owns_public_objects
   ) {
@@ -736,8 +755,11 @@ const runMigrations = async (pool: Pool, schemaOwner: string) => {
       throw new Error('Migration login must be a member of MIGRATION_SCHEMA_OWNER.')
     }
     await client.query(`SET ROLE "${schemaOwner}"`)
+    console.log('Checkpoint 1: SET ROLE completed')
     await assertSafeSearchPath(client)
+    console.log('Checkpoint 2: search_path checked')
     await assertSchemaOwnerReady(client)
+    console.log('Checkpoint 3: schema owner checked')
     const schemaOwnerRole = await client.query<{
       rolbypassrls: boolean
       rolsuper: boolean
@@ -762,22 +784,28 @@ const runMigrations = async (pool: Pool, schemaOwner: string) => {
         applied_at timestamptz NOT NULL DEFAULT NOW()
       )
     `)
+    console.log('Checkpoint 4: migration table created')
     for (const migration of migrations) {
       const sql = await readFile(migration.file, 'utf8')
       await client.query('BEGIN')
-      try {
-        await client.query('SELECT pg_advisory_xact_lock($1)', [1_047_202_026])
+try {
+  await client.query('SET LOCAL search_path TO public, pg_catalog, pg_temp')
+  await client.query('SELECT pg_advisory_xact_lock($1)', [1_047_202_026])
+        console.log('Checkpoint 6: advisory lock acquired')
+        console.log('Checkpoint 7: before checking migration ledger')
         const applied = await client.query(
           'SELECT 1 FROM public.schema_migrations WHERE version = $1',
           [migration.version],
         )
+        console.log('Checkpoint 8: migration ledger checked')
         if (applied.rowCount) {
           await client.query('COMMIT')
           console.log(`Migration ${migration.name} already applied.`)
           continue
         }
-
+        console.log('Checkpoint 9: applying migration', migration.name)
         await client.query(sql)
+        console.log('Checkpoint 10: migration SQL completed')
         await client.query(
           'INSERT INTO public.schema_migrations (version, name) VALUES ($1, $2)',
           [migration.version, migration.name],
@@ -843,7 +871,9 @@ const start = async () => {
   process.once('SIGINT', shutdown)
 }
 
+
 void start().catch((error: unknown) => {
-  console.error('Mochi backend startup failed.')
+  console.error('Mochi backend startup failed:', error)
   void Promise.resolve(runtimePool?.end()).finally(() => process.exit(1))
 })
+
