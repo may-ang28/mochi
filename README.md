@@ -1,9 +1,6 @@
-# ♡ MOCHI – YOUR FRIENDLY PERSONAL FINANCE ASSISTANT
-
 <div align="center">
-  <img src="frontend/public/mochi-logo.svg" alt="Mochi Logo" width="180" />
+  <img src="frontend/public/mochi-logo.svg" alt="Mochi Logo" width="360" />
 
-  <h2>MOCHI</h2>
   <p><strong>Your Friendly Personal Finance Assistant</strong></p>
   <p>Quản lý tài chính cá nhân nhẹ nhàng, rõ ràng và gần gũi hơn mỗi ngày ♡</p>
 
@@ -192,9 +189,9 @@ npm install
 Tạo tệp cấu hình môi trường từ tệp mẫu:
 
 ```bash
+Sao chép file `.env.example` trong thư mục `backend` và đổi tên bản sao thành `.env`. Sau đó, mở file `.env` và điền các giá trị cấu hình phù hợp với môi trường chạy của mình.
+Lưu ý: Không chia sẻ hoặc tải file `.env` lên GitHub vì file có thể chứa thông tin nhạy cảm.
 ```
-
-Sao chép `backend/.env.example` thành `backend/.env` bằng công cụ quản lý tệp.
 
 Cấu hình các biến môi trường theo yêu cầu trong `.env.example`, bao gồm:
 
@@ -287,17 +284,6 @@ Có thể sử dụng bảng sau để ghi nhận kết quả kiểm thử khi t
 | 8 | Xây dựng frontend | Lệnh `npm run build` hoàn thành không có lỗi. |
 
 Kết quả kiểm thử thực tế cần được ghi nhận sau khi thực hiện trên môi trường tương ứng.
-
-## 11. Hình ảnh giao diện
-
-Các hình ảnh dưới đây minh họa giao diện của ứng dụng Mochi.
-
-<div align="center">
-  <img src="docs/screenshots/home.png" alt="Giao diện Home của Mochi" width="720" />
-  <p><em>Hình 1. Giao diện tổng quan Home</em></p>
-</div>
-
-Có thể bổ sung thêm ảnh giao diện giao dịch, ngân sách, nguồn tiền, Mochi và ChiChat tại thư mục `docs/screenshots/`.
 
 ## 12. Giới hạn hiện tại
 
